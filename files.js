@@ -5,8 +5,37 @@
 
 // --- CONFIGURATION ---
 function getUIString(key, lang) {
-    return window.I18N_DATA?.[key]?.[lang] || key;
+    return window.I18N_DATA?.[key]?.[lang]
+        || window.I18N_DATA?.[key]?.en
+        || UI_FALLBACK_EN[key]
+        || key;
 }
+
+// English defaults so quiz/explorer buttons never render raw keys like "ui_skip",
+// even before the translations CSV has loaded (or if it fails to fetch).
+const UI_FALLBACK_EN = {
+    ui_start_quiz: 'Start Quiz',
+    ui_skip: 'Skip Question',
+    ui_next: 'Next Question',
+    ui_results: 'See Results',
+    ui_back: 'Back to List',
+    ui_prev_nav: 'Previous',
+    ui_next_nav: 'Next',
+    ui_question: 'Question',
+    ui_questions: 'Questions',
+    ui_quiz_title: 'Knowledge Check',
+    ui_example: 'Example',
+    ui_source: 'Source',
+    ui_translation: 'In plain English',
+    ui_vocabulary: 'Vocabulary',
+    ui_try_again: 'Try Again',
+    ui_keep_practicing: 'Keep practicing!',
+    ui_good_job: 'Good job!',
+    ui_outstanding: 'Outstanding!',
+    ui_you_got: 'You got',
+    ui_out_of: 'out of',
+    ui_correct: 'correct'
+};
 
 // Content backend resolved from core/config.js (falls back if core is absent).
 const BASE_URL = (window.NONAME && window.NONAME.config && window.NONAME.config.databaseUrl)
@@ -196,6 +225,8 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
                             options: q[`options_${langCode}`] || q.options,
                             correct: q.correct
                         }));
+                        window.quizzes[quizId].title = getField('title') || getUIString('ui_quiz_title', langCode);
+                        window.quizzes[quizId].description = getField('description');
                         
                         if (window.renderQuizQuestion) {
                             window.renderQuizQuestion(quizId);

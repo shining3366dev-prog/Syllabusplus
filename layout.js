@@ -104,18 +104,18 @@ function buildNav() {
 
 function buildLang(lang) {
   const opts = (CFG.langs || ['en', 'de', 'fr']).map((code) => `
-    <a href="javascript:void(0)" class="lang-opt ${code === lang ? 'active' : ''}" onclick="changeLanguage('${code}')">
+    <a href="javascript:void(0)" class="lang-opt ${code === lang ? 'active' : ''}" onclick="changeLanguage('${code}')" lang="${code}" hreflang="${code}">
       <span class="lang-flag">${LANG_FLAGS[code] || ''}</span><span class="lang-name">${LANG_NAMES[code]}</span>
     </a>`).join('');
   return `
     <div class="lang" id="lang">
-      <button class="lang-btn" id="lang-btn" aria-label="Language">
+      <button class="lang-btn" id="lang-btn" aria-label="Language" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">
         <i class="fa-solid fa-globe"></i>
         <span class="lang-flag">${LANG_FLAGS[lang] || ''}</span>
         <span id="lang-current">${LANG_NAMES[lang]}</span>
         <i class="fa-solid fa-chevron-down lang-chevron"></i>
       </button>
-      <div class="lang-menu">${opts}</div>
+      <div class="lang-menu" id="lang-menu">${opts}</div>
     </div>`;
 }
 
@@ -127,7 +127,9 @@ function buildLauncher(lang) {
     </a>`).join('');
   return `
     <div class="launch" id="launch">
-      <button class="launch-btn" id="launch-btn" aria-label="Apps">${WAFFLE_SVG}</button>
+      <button class="launch-btn" id="launch-btn" aria-label="Apps" aria-haspopup="true" aria-expanded="false" aria-controls="launch-menu">
+        ${WAFFLE_SVG}
+      </button>
       <div class="launch-menu">
         <div class="launch-head" data-i18n="launcher_title">Apps</div>
         <div class="launch-grid">${apps}</div>
@@ -176,6 +178,7 @@ async function initLocalisation() {
       if (key) window.I18N_DATA[key] = { en, fr, de };
     });
     translatePage();
+    refreshLiveSurfaces();
   } catch (err) {
     console.error('Localisation failed:', err);
   }
@@ -194,6 +197,23 @@ function translatePage() {
 }
 window.translatePage = translatePage;
 
+/* Re-paint every live surface (open article, quiz buttons, file tree, grids)
+   after the translation data arrives or the language changes. */
+function refreshLiveSurfaces() {
+  const lang = getLangFromURL();
+  if (typeof window.updateArticleLanguage === 'function') {
+    const active = document.querySelector('.file-item.active');
+    const viewer = document.getElementById('article-viewer');
+    const link = (active && active.getAttribute('data-link'))
+      || (viewer && viewer.getAttribute('data-current-file')); // reader.html has no sidebar items
+    if (link) window.updateArticleLanguage(link, lang);
+  }
+  if (typeof loadFiles === 'function') loadFiles(true);
+  if (typeof renderGrid === 'function') renderGrid(localStorage.getItem('selectedYear') || 'ALL');
+  if (typeof window.renderBranches === 'function') window.renderBranches();
+  if (typeof window.renderBooks === 'function') window.renderBooks();
+}
+
 window.changeLanguage = function (langCode) {
   const url = new URL(window.location.href);
   url.searchParams.set('lang', langCode);
@@ -201,18 +221,7 @@ window.changeLanguage = function (langCode) {
 
   renderChrome();
   translatePage();
-
-  if (typeof window.updateArticleLanguage === 'function') {
-    const active = document.querySelector('.file-item.active');
-    const viewer = document.getElementById('article-viewer');
-    const link = (active && active.getAttribute('data-link'))
-      || (viewer && viewer.getAttribute('data-current-file')); // reader.html has no sidebar items
-    if (link) window.updateArticleLanguage(link, langCode);
-  }
-  if (typeof loadFiles === 'function') loadFiles(true);
-  if (typeof renderGrid === 'function') renderGrid(localStorage.getItem('selectedYear') || 'ALL');
-  if (typeof window.renderBranches === 'function') window.renderBranches();
-  if (typeof window.renderBooks === 'function') window.renderBooks();
+  refreshLiveSurfaces();
 };
 
 /* ----- mount ----- */
@@ -220,10 +229,25 @@ function dropdownToggle(wrapId, btnId) {
   const wrap = document.getElementById(wrapId);
   const btn = document.getElementById(btnId);
   if (!wrap || !btn) return;
+  btn.setAttribute('aria-expanded', 'false');
   btn.onclick = (e) => {
     e.stopPropagation();
-    document.querySelectorAll('.lang.open, .launch.open').forEach((el) => { if (el !== wrap) el.classList.remove('open'); });
-    wrap.classList.toggle('open');
+    document.querySelectorAll('.lang.open, .launch.open').forEach((el) => {
+      if (el !== wrap) {
+        el.classList.remove('open');
+        const otherBtn = el.querySelector('.lang-btn, .launch-btn');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    const open = wrap.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  btn.onkeydown = (e) => {
+    if (e.key === 'Escape' && wrap.classList.contains('open')) {
+      wrap.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
   };
 }
 
@@ -241,7 +265,11 @@ function wireNavInteractions() {
   dropdownToggle('launch', 'launch-btn');
   document.addEventListener('click', (e) => {
     document.querySelectorAll('.lang.open, .launch.open').forEach((el) => {
-      if (!el.contains(e.target)) el.classList.remove('open');
+      if (!el.contains(e.target)) {
+        el.classList.remove('open');
+        const openBtn = el.querySelector('.lang-btn, .launch-btn');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      }
     });
   });
 }

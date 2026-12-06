@@ -131,6 +131,17 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; m
   font-size: 1.15rem; padding: 6px; margin-left: auto;
 }
 
+/* keyboard focus visibility (a11y) */
+.lang-btn:focus-visible, .lang-opt:focus-visible, .launch-btn:focus-visible,
+.launch-app:focus-visible, .nav-toggle:focus-visible, .btn:focus-visible,
+.year-btn:focus-visible, .nav-btn:focus-visible, .btn-next:focus-visible,
+.btn-start-quiz:focus-visible, .btn-restart:focus-visible, .quiz-option-btn:focus-visible,
+.btn-back:focus-visible, .btn-back-to-list:focus-visible, .folder-summary:focus-visible,
+.file-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* language selector (EN · DE · FR) */
 .lang { position: relative; }
 .lang-btn {
@@ -387,6 +398,7 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 .preview-area { position: relative; min-width: 0; overflow-y: auto; max-height: calc(100vh - 120px); }
 .mobile-preview-header { display: none; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .btn-back-to-list { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--ink-2); font-size: .9rem; }
+.mobile-only { display: none !important; }
 
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 30px; }
 .empty-icon-circle { width: 64px; height: 64px; border-radius: 50%; background: var(--paper-2); display: grid; place-items: center; font-size: 1.4rem; color: var(--ink-3); margin-bottom: 18px; }
@@ -538,7 +550,7 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 .quiz-option-btn.muted { opacity: .5; }
 .quiz-option-btn.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--card)); color: var(--good); font-weight: 500; }
 .quiz-option-btn.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card)); color: var(--bad); }
-.quiz-footer { margin-top: 18px; display: flex; justify-content: flex-end; }
+.quiz-footer { margin-top: 18px; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 
 .quiz-results-screen { text-align: center; padding: 14px; }
 .circular-loader-container { position: relative; width: 130px; height: 130px; margin: 0 auto 18px; }
@@ -576,6 +588,7 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
   .explorer-wrapper.preview-mode .sidebar-vertical { display: none; }
   .explorer-wrapper.preview-mode .preview-area { display: block; }
   .mobile-preview-header { display: flex; }
+  .mobile-only { display: flex !important; }
   .wiki-container { padding: 28px 20px; }
   .nav-top-row { flex-direction: column; }
 }
