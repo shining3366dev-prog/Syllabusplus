@@ -16,6 +16,13 @@ const PAGE = window.NONAME_PAGE || { context: 'page' };
 const CFG = (window.NONAME && window.NONAME.config) || {};
 const LANG_NAMES = CFG.langNames || { en: 'English', de: 'Deutsch', fr: 'Français' };
 
+/* Flag icons for the language selector (inline SVG — no external dependency) */
+const LANG_FLAGS = {
+  en: `<svg viewBox="0 0 24 16" aria-hidden="true" preserveAspectRatio="none"><rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.3"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="4.6"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="2.6"/></svg>`,
+  fr: `<svg viewBox="0 0 24 16" aria-hidden="true" preserveAspectRatio="none"><rect width="24" height="16" fill="#fff"/><rect width="8" height="16" fill="#0055A4"/><rect x="16" width="8" height="16" fill="#EF4135"/></svg>`,
+  de: `<svg viewBox="0 0 24 16" aria-hidden="true" preserveAspectRatio="none"><rect width="24" height="16" fill="#FFCE00"/><rect width="24" height="10.66" fill="#DD0000"/><rect width="24" height="5.33" fill="#000"/></svg>`
+};
+
 /* ----- squircle clip (Apple curvature), injected once for all icons ----- */
 const SQUIRCLE_DEF =
   `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -97,11 +104,15 @@ function buildNav() {
 
 function buildLang(lang) {
   const opts = (CFG.langs || ['en', 'de', 'fr']).map((code) => `
-    <a href="javascript:void(0)" class="lang-opt ${code === lang ? 'active' : ''}" onclick="changeLanguage('${code}')">${LANG_NAMES[code]}</a>`).join('');
+    <a href="javascript:void(0)" class="lang-opt ${code === lang ? 'active' : ''}" onclick="changeLanguage('${code}')">
+      <span class="lang-flag">${LANG_FLAGS[code] || ''}</span><span class="lang-name">${LANG_NAMES[code]}</span>
+    </a>`).join('');
   return `
     <div class="lang" id="lang">
       <button class="lang-btn" id="lang-btn" aria-label="Language">
-        <i class="fa-solid fa-globe"></i><span id="lang-current">${LANG_NAMES[lang]}</span>
+        <i class="fa-solid fa-globe"></i>
+        <span class="lang-flag">${LANG_FLAGS[lang] || ''}</span>
+        <span id="lang-current">${LANG_NAMES[lang]}</span>
         <i class="fa-solid fa-chevron-down lang-chevron"></i>
       </button>
       <div class="lang-menu">${opts}</div>
