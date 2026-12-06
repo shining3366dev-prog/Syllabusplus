@@ -16,6 +16,13 @@ const PAGE = window.NONAME_PAGE || { context: 'page' };
 const CFG = (window.NONAME && window.NONAME.config) || {};
 const LANG_NAMES = CFG.langNames || { en: 'English', de: 'Deutsch', fr: 'Français' };
 
+/* Resilient core accessors: the chrome still renders (in a degraded, default-
+   language state) even if core/config.js was blocked by a consent manager. */
+function coreUrl(route, params, hash) {
+  const c = window.NONAME;
+  return (c && c.url) ? c.url(route, params, hash) : route;
+}
+
 /* Flag icons for the language selector (inline SVG — no external dependency) */
 const LANG_FLAGS = {
   en: `<svg viewBox="0 0 24 16" aria-hidden="true" preserveAspectRatio="none"><rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.3"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="4.6"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="2.6"/></svg>`,
@@ -67,7 +74,7 @@ function markHTML(type) {
 
 /* ----- helpers ----- */
 function linkHref(item, lang) {
-  if (item.route) return NONAME.url(item.route, { lang }, item.hash || '');
+  if (item.route) return coreUrl(item.route, { lang }, item.hash || '');
   return item.hash || '#';
 }
 function navItems(context) {
@@ -89,7 +96,7 @@ function buildNav() {
 
   return `
     <div class="nav-inner">
-      <a class="nav-brand" href="${NONAME.url(b.route, { lang })}" aria-label="${b.name} home">
+      <a class="nav-brand" href="${coreUrl(b.route, { lang })}" aria-label="${b.name} home">
         <span class="nav-brand-mark">${markHTML(b.mark)}</span><span class="nav-brand-word">${b.name}</span>
       </a>
       <nav class="nav-links" id="nav-links">${links}</nav>
@@ -121,7 +128,7 @@ function buildLang(lang) {
 
 function buildLauncher(lang) {
   const apps = (CFG.launcher || []).map((a) => `
-    <a class="launch-app" href="${NONAME.url(a.route, { lang })}">
+    <a class="launch-app" href="${coreUrl(a.route, { lang })}">
       <span class="launch-icon">${markHTML(a.mark)}</span>
       <span class="launch-name">${a.name}</span>
     </a>`).join('');
@@ -283,55 +290,6 @@ function renderChrome() {
   if (typeof window.applyAuthUI === 'function') window.applyAuthUI();
 }
 
-/* ----- Google AdSense side rails (config-driven, desktop-only) ----- */
-function loadAds() {
-  const ads = CFG.ads;
-  if (!ads || !ads.enabled || !ads.client) return;
-
-  // 1. Loader script (once)
-  if (!document.getElementById('adsbygoogle-js')) {
-    const s = document.createElement('script');
-    s.id = 'adsbygoogle-js';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ads.client;
-    document.head.appendChild(s);
-  }
-
-  // 2. Scoped styles for the rails (once) — fixed in the page gutters, only on
-  //    screens wide enough that they can't overlap the centred content.
-  if (!document.getElementById('ad-rail-style')) {
-    const st = document.createElement('style');
-    st.id = 'ad-rail-style';
-    st.textContent =
-      '.ad-rail{position:fixed;top:90px;width:160px;z-index:50;display:none}' +
-      '.ad-rail .ad-tag{display:block;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3,#a09b91);margin-bottom:6px;text-align:center}' +
-      '.ad-rail ins{display:block;width:160px;height:600px}' +
-      '.ad-rail.ad-left{left:calc((100vw - var(--maxw, 1120px)) / 2 - 184px)}' +
-      '.ad-rail.ad-right{right:calc((100vw - var(--maxw, 1120px)) / 2 - 184px)}' +
-      '@media (min-width:1550px){.ad-rail{display:block}}';
-    document.head.appendChild(st);
-  }
-
-  // 3. The two rails (once)
-  if (!document.getElementById('ad-rail-left')) {
-    [['left', ads.slotLeft], ['right', ads.slotRight]].forEach(function (pair) {
-      const side = pair[0], slot = pair[1];
-      if (!slot) return;
-      const aside = document.createElement('aside');
-      aside.className = 'ad-rail ad-' + side;
-      aside.id = 'ad-rail-' + side;
-      aside.setAttribute('aria-hidden', 'true');
-      aside.innerHTML =
-        '<span class="ad-tag">Advertisement</span>' +
-        '<ins class="adsbygoogle" style="display:block;width:160px;height:600px" data-ad-client="' +
-        ads.client + '" data-ad-slot="' + slot + '"></ins>';
-      document.body.appendChild(aside);
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-    });
-  }
-}
-
 function loadLayout() {
   if (!document.getElementById('squircle')) {
     document.body.insertAdjacentHTML('afterbegin', SQUIRCLE_DEF);
@@ -346,13 +304,12 @@ function loadLayout() {
     footer.className = 'foot'; footer.id = 'site-foot';
     document.body.insertAdjacentElement('beforeend', footer);
   }
-  renderChrome();
+  try { renderChrome(); } catch (e) { console.error('Chrome render failed:', e); }
   initLocalisation();
-  loadAds();
 }
 
 /* back-compat helpers some scripts still call */
-window.goToHome = function (e) { if (e) e.preventDefault(); window.location.href = NONAME.url('sbplus', { lang: getLangFromURL() }); };
-window.goToSubjects = function (e) { if (e) e.preventDefault(); window.location.href = NONAME.url('sbplus', { lang: getLangFromURL() }, '#subjects'); };
+window.goToHome = function (e) { if (e) e.preventDefault(); window.location.href = coreUrl('sbplus', { lang: getLangFromURL() }); };
+window.goToSubjects = function (e) { if (e) e.preventDefault(); window.location.href = coreUrl('sbplus', { lang: getLangFromURL() }, '#subjects'); };
 
 loadLayout();
