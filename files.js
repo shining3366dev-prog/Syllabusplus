@@ -217,6 +217,24 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
                     }
                     break;
                     
+                case 'simulation': {
+                    const simId = `sim-${index}`;
+                    const el = section.querySelector('.sim-container');
+                    const simTitle = getField('title');
+                    const simDesc = getField('description');
+                    if (el) {
+                        const t = el.querySelector('.sim-title');
+                        const d = el.querySelector('.sim-desc');
+                        if (t) t.textContent = simTitle;
+                        if (d) d.textContent = simDesc || '';
+                    }
+                    if (window.sims && window.sims[simId]) {
+                        window.stopSimulation(simId);
+                        window.bootSimulation(simId, sectionData, langCode);
+                    }
+                    break;
+                }
+
                 case 'quiz':
                     const quizId = `quiz-sec-${index}`;
                     if (window.quizzes && window.quizzes[quizId]) {
@@ -612,6 +630,9 @@ async function renderWiki(url, originalFilename) {
     const isSameFile = (storedFile === originalFilename && storedLang === currentLang);
 
     if (!isSameFile) {
+        window.stopAllSimulations();
+        window.pendingSims = {};
+
         container.innerHTML = `
             <div class="article-loading-state">
                 <div class="loading-spinner-wrapper">
@@ -671,6 +692,11 @@ async function renderWiki(url, originalFilename) {
             renderDiagram(el.id, currentLang);
         });
 
+        Object.keys(window.pendingSims || {}).forEach((id) => {
+            window.bootSimulation(id, window.pendingSims[id], currentLang);
+            delete window.pendingSims[id];
+        });
+
     } catch (err) {
         container.innerHTML = `<div class="error-msg">⚠️ ${err.message}</div>`; 
     }
@@ -697,6 +723,153 @@ async function renderDiagram(elId, lang) {
         });
     } catch (e) { /* leave the diagram blank on failure */ }
 }
+
+// ---------------------------------------------------------------------------
+// Interactive simulations (self-hosted, code embedded in the article JSON)
+// A "simulation" section carries `codeLines` (an array of JS lines forming the
+// body of a function that receives a `sim` API). `sim` exposes canvas drawing,
+// sliders/toggles/buttons/readouts, a shared `state`, `sim.t(key)` for trilingual
+// control labels (section.labels), and `sim.loop(fn)` for the animation frame.
+// ---------------------------------------------------------------------------
+window.pendingSims = window.pendingSims || {};
+window.sims = window.sims || {};
+
+function simLabel(section, key, lang) {
+    const set = section.labels && section.labels[key];
+    return (set && (set[lang] || set.en)) || key;
+}
+
+function stopSimulation(simId) {
+    const sim = window.sims[simId];
+    if (!sim) return;
+    sim._stopped = true;
+    if (sim._raf) cancelAnimationFrame(sim._raf);
+    const el = document.getElementById(simId);
+    if (el) {
+        const ctrls = el.querySelector('.sim-controls');
+        if (ctrls) ctrls.innerHTML = '';
+    }
+    delete window.sims[simId];
+}
+window.stopSimulation = stopSimulation;
+
+window.stopAllSimulations = function () {
+    Object.keys(window.sims || {}).forEach(stopSimulation);
+    window.pendingSims = {};
+};
+
+window.bootSimulation = function (simId, section, lang) {
+    const el = document.getElementById(simId);
+    if (!el || !section) return;
+    const langCode = lang || getLangFromURL();
+    const canvas = el.querySelector('canvas');
+    const ctrls = el.querySelector('.sim-controls');
+    if (!canvas || !ctrls) return;
+    ctrls.innerHTML = '';
+    const ctx = canvas.getContext('2d');
+    const state = {};
+
+    const sim = {
+        id: simId,
+        lang: langCode,
+        canvas,
+        ctx,
+        state,
+        t: (key) => simLabel(section, key, langCode),
+        resize(w, h) { canvas.width = w; canvas.height = h; },
+        addSlider(opts) {
+            const wrap = document.createElement('div');
+            wrap.className = 'sim-ctrl';
+            const lab = document.createElement('label');
+            lab.textContent = sim.t(opts.label);
+            const input = document.createElement('input');
+            input.type = 'range';
+            input.min = opts.min; input.max = opts.max; input.step = opts.step || 1;
+            input.value = opts.value;
+            const val = document.createElement('span');
+            val.className = 'sim-val';
+            const fmt = (v) => (opts.unit ? v + ' ' + opts.unit : String(v));
+            val.textContent = fmt(opts.value);
+            state[opts.key] = opts.value;
+            input.addEventListener('input', () => {
+                const v = parseFloat(input.value);
+                state[opts.key] = v;
+                val.textContent = fmt(v);
+                if (opts.onchange) opts.onchange(v, state, sim);
+            });
+            wrap.appendChild(lab); wrap.appendChild(input); wrap.appendChild(val);
+            ctrls.appendChild(wrap);
+            return input;
+        },
+        addToggle(opts) {
+            const wrap = document.createElement('label');
+            wrap.className = 'sim-ctrl sim-toggle';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = !!opts.checked;
+            state[opts.key] = input.checked;
+            const span = document.createElement('span');
+            span.textContent = sim.t(opts.label);
+            input.addEventListener('change', () => {
+                state[opts.key] = input.checked;
+                if (opts.onchange) opts.onchange(input.checked, state, sim);
+            });
+            wrap.appendChild(input); wrap.appendChild(span);
+            ctrls.appendChild(wrap);
+            return input;
+        },
+        addButton(opts) {
+            const wrap = document.createElement('div');
+            wrap.className = 'sim-ctrl';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = sim.t(opts.label);
+            btn.addEventListener('click', () => opts.onclick(state, sim));
+            wrap.appendChild(btn);
+            ctrls.appendChild(wrap);
+            return btn;
+        },
+        readout(label) {
+            const wrap = document.createElement('div');
+            wrap.className = 'sim-ctrl';
+            const lab = document.createElement('label');
+            lab.textContent = sim.t(label);
+            const span = document.createElement('span');
+            span.className = 'sim-val';
+            wrap.appendChild(lab); wrap.appendChild(span);
+            ctrls.appendChild(wrap);
+            return span;
+        },
+        loop(fn) { sim._draw = fn; },
+        stop() { stopSimulation(simId); },
+        size() { return { w: canvas.width, h: canvas.height }; }
+    };
+    window.sims[simId] = sim;
+
+    try {
+        const code = Array.isArray(section.codeLines)
+            ? section.codeLines.join('\n')
+            : (section.code || '');
+        const fn = new Function('sim', code);
+        fn(sim);
+    } catch (err) {
+        console.error('Simulation error in ' + simId, err);
+        ctrls.innerHTML = '<span class="sim-val" style="color:var(--bad)">Simulation error</span>';
+        return;
+    }
+
+    let last = performance.now();
+    function frame(now) {
+        if (sim._stopped) return;
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        if (sim._draw) {
+            try { sim._draw(dt); } catch (e) { console.error('Simulation draw error', e); }
+        }
+        sim._raf = requestAnimationFrame(frame);
+    }
+    sim._raf = requestAnimationFrame(frame);
+};
 
 // Vocabulary list markup (term/definition pairs, localizable) — used by
 // renderSection and rebuilt by updateArticleLanguage on language switch.
@@ -806,6 +979,24 @@ function renderSection(s, index, lang) {
                 </div>`;
             break;
             
+        case 'simulation': {
+            const simId = `sim-${index}`;
+            const simTitle = getField('title') || 'Simulation';
+            const simDesc = getField('description') || '';
+            window.pendingSims = window.pendingSims || {};
+            window.pendingSims[simId] = s;
+            html += `
+                <div id="${simId}" class="sim-container">
+                    <div class="sim-head">
+                        <span class="sim-title">${simTitle}</span>
+                        ${simDesc ? `<span class="sim-desc">${simDesc}</span>` : ''}
+                    </div>
+                    <canvas class="sim-canvas" width="640" height="360"></canvas>
+                    <div class="sim-controls"></div>
+                </div>`;
+            break;
+        }
+
         case 'quiz':
             const qId = `quiz-sec-${index}`; 
             const quizTitle = getField('title') || getUIString('ui_quiz_title', lang);

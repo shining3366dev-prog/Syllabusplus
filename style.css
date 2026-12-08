@@ -491,6 +491,33 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 .scratch-description { color: var(--ink-2); font-size: .9rem; }
 .btn-scratch { display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: #fff; padding: .55rem 1rem; border-radius: var(--pill); font-size: .82rem; font-weight: 500; }
 
+/* --------------------------------------------------- interactive simulation */
+.sim-container {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 20px; margin: 24px 0;
+}
+.sim-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.sim-title { font-family: var(--serif); font-size: 1.12rem; font-weight: 600; }
+.sim-desc { color: var(--ink-2); font-size: .88rem; }
+.sim-canvas {
+  width: 100%; height: auto; display: block;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--paper);
+}
+.sim-controls { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 14px; }
+.sim-ctrl { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+.sim-ctrl label, .sim-toggle span { font-size: .78rem; color: var(--ink-2); font-weight: 500; }
+.sim-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.sim-ctrl .sim-val { font-size: .82rem; color: var(--accent-ink); font-weight: 600; min-height: 1.2em; }
+.sim-ctrl button {
+  align-self: flex-start; background: var(--black); color: #fff; border: 0;
+  border-radius: var(--pill); padding: .5rem 1.1rem; font-size: .82rem; font-weight: 500;
+  transition: all .3s var(--ease);
+}
+.sim-ctrl button:hover { transform: translateY(-1px); box-shadow: var(--sh-sm); }
+.sim-toggle { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.sim-toggle input { accent-color: var(--accent); }
+
 .article-loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; text-align: center; }
 .loading-spinner-circle { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 .loading-text { font-family: var(--serif); font-size: 1.2rem; margin-top: 18px; }
