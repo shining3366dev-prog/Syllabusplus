@@ -342,7 +342,10 @@ async function loadFiles(isSilent = false) {
 
                 totalFiles++;
                 const folders = path ? path.split(/[/\\]/).filter(f => f.trim()) : []; 
-                filesToFetch.push({ folders, link });
+                // In "All Years" mode, group the tree by year first so users can
+                // toggle each year open/closed; a specific year needs no prefix.
+                const groupedFolders = (savedYear === "ALL" && year) ? [year, ...folders] : folders;
+                filesToFetch.push({ folders: groupedFolders, link });
             }
         });
 
