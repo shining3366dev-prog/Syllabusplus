@@ -579,6 +579,35 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 .quiz-option-btn.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card)); color: var(--bad); }
 .quiz-footer { margin-top: 18px; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 
+/* fill-in-the-blank quiz mode */
+.quiz-fill-options { display: grid; gap: 8px; margin-bottom: 14px; }
+.quiz-fill-opt {
+  display: flex; align-items: baseline; gap: 10px;
+  background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  padding: 10px 14px; font-size: .95rem; color: var(--ink);
+}
+.quiz-fill-letter {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 24px; height: 24px; border-radius: 7px;
+  background: var(--wash); color: var(--accent-ink); font-weight: 600; font-size: .85rem;
+}
+.quiz-fill-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.quiz-fill-input {
+  flex: 1; min-width: 180px; font-family: inherit; font-size: .95rem; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  padding: .65rem .8rem;
+}
+.quiz-fill-input:focus { outline: none; border-color: var(--ink); }
+.quiz-fill-input.correct { border-color: var(--good); color: var(--good); font-weight: 600; }
+.quiz-fill-input.wrong { border-color: var(--bad); color: var(--bad); }
+.btn-check-fill {
+  background: var(--black); color: #fff; border: 0; border-radius: var(--pill);
+  padding: .65rem 1.2rem; font-size: .88rem; font-weight: 500; transition: all .3s var(--ease);
+}
+.btn-check-fill:hover { transform: translateY(-1px); box-shadow: var(--sh-sm); }
+.btn-check-fill:disabled { opacity: .45; transform: none; box-shadow: none; }
+.quiz-fill-feedback { margin-top: 10px; font-size: .92rem; min-height: 1.4em; color: var(--ink-2); }
+
 .quiz-results-screen { text-align: center; padding: 14px; }
 .circular-loader-container { position: relative; width: 130px; height: 130px; margin: 0 auto 18px; }
 .circular-loader { width: 130px; height: 130px; transform: rotate(-90deg); }

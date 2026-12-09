@@ -241,7 +241,9 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
                         window.quizzes[quizId].questions = sectionData.questions.map(q => ({
                             question: q[`question_${langCode}`] || q.question,
                             options: q[`options_${langCode}`] || q.options,
-                            correct: q.correct
+                            correct: q.correct,
+                            mode: q.mode,
+                            answer: q.answer
                         }));
                         window.quizzes[quizId].title = getField('title') || getUIString('ui_quiz_title', langCode);
                         window.quizzes[quizId].description = getField('description');
@@ -1009,7 +1011,9 @@ function renderSection(s, index, lang) {
                 questions: s.questions.map(q => ({
                     question: q[`question_${lang}`] || q.question,
                     options: q[`options_${lang}`] || q.options,
-                    correct: q.correct
+                    correct: q.correct,
+                    mode: q.mode,
+                    answer: q.answer
                 })),
                 currentQ: 0, 
                 score: 0, 
@@ -1091,15 +1095,35 @@ window.renderQuizQuestion = function(quizId) {
     }
 
     if (body) {
-        body.innerHTML = `
-            <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
-            <div class="quiz-options-grid">
-                ${q.options.map((opt, i) => `
-                    <button class="quiz-option-btn" onclick="handleAnswer('${quizId}', this, ${i === q.correct})">
-                        ${parseInlineMath(opt)}
-                    </button>
-                `).join('')}
-            </div>`;
+        if (q.mode === 'fillblank') {
+            body.innerHTML = `
+                <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
+                <div class="quiz-fill-options">
+                    ${q.options.map((opt, i) => `
+                        <div class="quiz-fill-opt">
+                            <span class="quiz-fill-letter">${'ABCDEFGH'[i] || i + 1}</span>
+                            <span>${parseInlineMath(opt)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="quiz-fill-row">
+                    <input id="${quizId}-fill" class="quiz-fill-input" type="text"
+                        placeholder="Type A, B, C or D" autocomplete="off"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();checkFill('${quizId}', this.parentElement.querySelector('button'));}" />
+                    <button class="btn-check-fill" onclick="checkFill('${quizId}', this)">Check</button>
+                </div>
+                <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
+        } else {
+            body.innerHTML = `
+                <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
+                <div class="quiz-options-grid">
+                    ${q.options.map((opt, i) => `
+                        <button class="quiz-option-btn" onclick="handleAnswer('${quizId}', this, ${i === q.correct})">
+                            ${parseInlineMath(opt)}
+                        </button>
+                    `).join('')}
+                </div>`;
+        }
     }
 };
 
@@ -1139,6 +1163,56 @@ window.handleAnswer = function(quizId, btn, isCorrect) {
         allBtns[correctIdx].classList.remove('muted');
         playSound('wrong');
     }
+
+    const completionPercent = ((data.currentQ + 1) / data.total) * 100;
+    if (progressFill) progressFill.style.width = `${completionPercent}%`;
+
+    if (nextBtn) {
+        nextBtn.dataset.answered = "true";
+        if (data.currentQ === data.total - 1) {
+            nextBtn.innerHTML = `${getUIString('ui_results', lang)} <i class="fa-solid fa-trophy"></i>`;
+        } else {
+            nextBtn.innerHTML = `${getUIString('ui_next', lang)} <i class="fa-solid fa-arrow-right"></i>`;
+        }
+    }
+};
+
+/* Fill-in-the-blank question mode: the student types the answer letter (A-D)
+   or the answer text itself, then presses Check. */
+window.checkFill = function(quizId, btn) {
+    const data = window.quizzes[quizId];
+    if (!data) return;
+    const q = data.questions[data.currentQ];
+    const input = document.getElementById(quizId + '-fill');
+    const feedback = document.getElementById(quizId + '-fill-feedback');
+    if (!input || input.disabled) return;
+
+    const raw = input.value.trim();
+    const letter = raw.replace(/^\(?([A-Z])\)?\.?$/i, '$1').toUpperCase();
+    const ansLetter = String(q.answer || '').trim().toUpperCase();
+    const ansIdx = 'ABCDEFGH'.indexOf(ansLetter);
+    const textMatch = ansIdx >= 0 &&
+        raw.toLowerCase() === String(q.options[ansIdx]).toLowerCase();
+    const correct = (letter === ansLetter) || textMatch;
+
+    input.disabled = true;
+    if (btn) btn.disabled = true;
+    if (correct) {
+        data.score++;
+        input.classList.add('correct');
+        feedback.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--good)"></i> Correct!';
+        playSound('correct');
+    } else {
+        input.classList.add('wrong');
+        feedback.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> Answer: ' +
+            ansLetter + ' — ' + (ansIdx >= 0 ? q.options[ansIdx] : '');
+        playSound('wrong');
+    }
+
+    const container = document.getElementById(quizId);
+    const nextBtn = container.querySelector('.btn-next');
+    const progressFill = container.querySelector('.quiz-progress-fill');
+    const lang = getLangFromURL();
 
     const completionPercent = ((data.currentQ + 1) / data.total) * 100;
     if (progressFill) progressFill.style.width = `${completionPercent}%`;
