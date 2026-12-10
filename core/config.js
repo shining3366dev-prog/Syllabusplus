@@ -80,13 +80,13 @@
     //     below — these are the ONLY two places you need to edit. ---
     social: {
       github: 'https://github.com/shining3366dev-prog',
-      whatsapp: 'https://wa.me/00000000000',
+      whatsapp: 'https://chat.whatsapp.com/I55eLXXxQldAYWscIBgcKW',
     },
 
     // --- Donation links (used by donate.html and the footer Donate link).
     //     Revolut: open the Revolut app, create a payment/request link, paste it.
     donate: {
-      revolutUrl: 'https://revolut.me/REPLACE_ME',
+      revolutUrl: 'https://revolut.me/shininec1n',
       paypalUrl: '',
     },
 
