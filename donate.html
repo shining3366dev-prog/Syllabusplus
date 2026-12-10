@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<!-- Cookiebot CMP — first script in <head>; auto-blocks cookies until consent -->
+<script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="feea23ea-9c25-4e45-8655-2b4a5e7448c2" data-blockingmode="auto" type="text/javascript"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Donate — noname</title>
+<meta name="description" content="Support the noname ecosystem." />
+<meta name="theme-color" content="#faf9f7" />
+<link rel="icon" type="image/png" href="images/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+<div class="main-content">
+  <section class="page container">
+    <div class="page-head">
+      <span class="eyebrow" data-i18n="footer_donate">Donate</span>
+      <h1 class="page-title" data-i18n="donate_title">Support noname</h1>
+      <p class="page-lede" data-i18n="donate_lede">Everything here is free and ad-light. If the site helps you, a small donation keeps it running.</p>
+    </div>
+
+    <div class="tile-grid" style="max-width:860px;margin:28px auto 0;">
+      <div class="tile">
+        <div class="tile-icon"><i class="fa-solid fa-money-bill-transfer"></i></div>
+        <h3 data-i18n="donate_revolut_title">Revolut</h3>
+        <p data-i18n="donate_revolut_desc">Quick, private and international — tap the link and send any amount in seconds.</p>
+        <a id="donate-revolut" class="btn btn-primary" href="https://revolut.me/REPLACE_ME" target="_blank" rel="noopener" style="margin-top:14px;" data-i18n="donate_revolut_cta">Donate with Revolut <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+      <div class="tile" id="donate-paypal-tile" style="display:none;">
+        <div class="tile-icon"><i class="fa-brands fa-paypal"></i></div>
+        <h3 data-i18n="donate_paypal_title">PayPal</h3>
+        <p data-i18n="donate_paypal_desc">Prefer PayPal? Use this link instead.</p>
+        <a id="donate-paypal" class="btn btn-primary" href="#" target="_blank" rel="noopener" style="margin-top:14px;" data-i18n="donate_paypal_cta">Donate with PayPal <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+      <div class="tile">
+        <div class="tile-icon"><i class="fa-solid fa-hand-holding-heart"></i></div>
+        <h3 data-i18n="donate_thanks_title">Where it goes</h3>
+        <p data-i18n="donate_thanks_desc">Donations pay for hosting, the domain and new content. Nothing is mandatory — ever.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-icon"><i class="fa-solid fa-gift"></i></div>
+        <h3 data-i18n="donate_free_title">Keep it free</h3>
+        <p data-i18n="donate_free_desc">The best donation is telling a friend about a course that helped you.</p>
+      </div>
+    </div>
+
+    <p class="prose" style="text-align:center;color:var(--ink-3);font-size:.9rem;" data-i18n="donate_note">Thank you for being part of noname.</p>
+  </section>
+</div>
+
+<script>window.NONAME_PAGE = { context: 'page', active: 'donate' };</script>
+<script src="./core/config.js" data-cookieconsent="ignore"></script>
+<script src="./layout.js" data-cookieconsent="ignore"></script>
+<script src="./ads.js"></script>
+<script type="module" src="./auth.js"></script>
+<script>
+  // Donation links come from core/config.js (config.donate). Edit them there.
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = (window.NONAME && window.NONAME.config && window.NONAME.config.donate) || {};
+    var r = document.getElementById('donate-revolut');
+    if (r && d.revolutUrl) r.href = d.revolutUrl;
+    var p = document.getElementById('donate-paypal');
+    var pt = document.getElementById('donate-paypal-tile');
+    if (p && pt && d.paypalUrl) { p.href = d.paypalUrl; pt.style.display = ''; }
+  });
+</script>
+</body>
+</html>

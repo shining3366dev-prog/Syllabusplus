@@ -42,6 +42,7 @@
       help: 'help.html',
       contact: 'contact.html',
       feedback: 'feedback.html',
+      donate: 'donate.html',
       privacy: 'privacy.html',
       read: 'read.html',        // Read hub: library grid + search
       reader: 'reader.html',    // Read chapter viewer (article engine)
@@ -72,6 +73,21 @@
       client: 'ca-pub-3541004256525869',
       slotLeft: '7450286002',
       slotRight: '7450286002',
+    },
+
+    // --- Social links (footer icons). Put your real WhatsApp number here
+    //     (international format, digits only) and the Revolut donation link
+    //     below — these are the ONLY two places you need to edit. ---
+    social: {
+      github: 'https://github.com/shining3366dev-prog',
+      whatsapp: 'https://wa.me/00000000000',
+    },
+
+    // --- Donation links (used by donate.html and the footer Donate link).
+    //     Revolut: open the Revolut app, create a payment/request link, paste it.
+    donate: {
+      revolutUrl: 'https://revolut.me/REPLACE_ME',
+      paypalUrl: '',
     },
 
     // --- Navbar links per context ---
@@ -117,6 +133,7 @@
           { i18n: 'footer_help', en: 'Help Center', route: 'help' },
           { i18n: 'footer_contact', en: 'Contact Us', route: 'contact' },
           { i18n: 'footer_feedback', en: 'Feedback', route: 'feedback' },
+          { i18n: 'footer_donate', en: 'Donate', route: 'donate' },
           { i18n: 'footer_privacy', en: 'Privacy', route: 'privacy' },
         ],
       },

@@ -59,6 +59,7 @@ body {
   line-height: 1.6;
   color: var(--ink);
   background: var(--paper);
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -632,6 +633,9 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 @media (max-width: 768px) {
   .nav-links { display: none; }
   .nav-toggle { display: inline-flex; }
+  .nav-inner { padding: 0 16px; gap: 12px; }
+  .nav-right { gap: 8px; }
+  .lang-btn { padding: .65rem .75rem; }
   .nav.menu-open .nav-links {
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
     position: absolute; top: 66px; left: 0; right: 0; background: var(--paper);
@@ -652,6 +656,13 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
   .foot-inner { grid-template-columns: 1fr; gap: 28px; }
   .apps-grid, .course-grid { grid-template-columns: 1fr; }
   .container { padding: 0 20px; }
+  .foot-bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .sim-container { padding: 14px; }
+  .sim-ctrl { min-width: 100%; }
+  .quiz-fill-row { flex-direction: column; align-items: stretch; }
+  .quiz-fill-input { min-width: 0; }
+  .btn-login { padding: .6rem .85rem; font-size: .82rem; }
+  .wiki-container { padding: 24px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .001ms !important; transition-duration: .001ms !important; }

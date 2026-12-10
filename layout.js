@@ -165,8 +165,8 @@ function buildFooter() {
     <div class="foot-bottom">
       <span class="foot-copy">© 2026 noname. <span data-i18n="footer_rights">All rights reserved.</span></span>
       <div class="foot-social">
-        <a href="https://discord.gg/hQGbsEfH" target="_blank" rel="noopener" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
-        <a href="https://github.com/shining3366dev-prog" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        <a href="${(CFG.social && CFG.social.whatsapp) || '#'}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+        <a href="${(CFG.social && CFG.social.github) || '#'}" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
       </div>
     </div>`;
 }
