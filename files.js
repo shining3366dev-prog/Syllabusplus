@@ -108,7 +108,7 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
     const scrollPos = container.scrollTop;
     
     try {
-        const res = await fetch(`${BASE_URL}/${articleDataDir()}/${fileLink}`);
+        const res = await fetch(`${BASE_URL}/${articleDataDir()}/${fileLink}?t=${Date.now()}`);
         if (!res.ok) {
             console.error("Failed to fetch article:", res.status);
             return;
@@ -357,7 +357,7 @@ async function loadFiles(isSilent = false) {
                 return { ...file, title: file.link };
             }
             try {
-                const jsonRes = await fetch(`${BASE_URL}/articles_data/${file.link}`);
+            const jsonRes = await fetch(`${BASE_URL}/articles_data/${file.link}?t=${Date.now()}`);
                 if (!jsonRes.ok) throw new Error();
                 const jsonData = await jsonRes.json();
                 const title = jsonData[`title_${currentLang}`] || jsonData.title || file.link;
@@ -588,7 +588,7 @@ window.previewFile = (url, element) => {
 
     if (url.endsWith('.json')) {
         if (views.wiki) views.wiki.classList.remove('hidden');
-        renderWiki(`${BASE_URL}/${articleDataDir()}/${url}`, url);
+        renderWiki(`${BASE_URL}/${articleDataDir()}/${url}?t=${Date.now()}`, url);
     } else {
         if (views.pdf) {
             views.pdf.classList.remove('hidden');
@@ -717,7 +717,7 @@ async function renderDiagram(elId, lang) {
         // meta.file may be a bare name (→ articles_data/) or a DB-root-relative path
         // (e.g. "claude generated images/subduction.svg").
         const path = meta.file.includes('/') ? meta.file : `articles_data/${meta.file}`;
-        const res = await fetch(`${BASE_URL}/${path}`);
+        const res = await fetch(`${BASE_URL}/${path}?t=${Date.now()}`);
         if (!res.ok) return;
         const svg = await res.text();
         if (svg.indexOf('<svg') === -1) return;
