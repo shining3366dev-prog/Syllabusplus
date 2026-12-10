@@ -1098,19 +1098,13 @@ window.renderQuizQuestion = function(quizId) {
         if (q.mode === 'fillblank') {
             body.innerHTML = `
                 <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
-                <div class="quiz-fill-options">
+                <div class="quiz-options-grid">
                     ${q.options.map((opt, i) => `
-                        <div class="quiz-fill-opt">
+                        <button class="quiz-option-btn quiz-fill-opt-btn" onclick="checkFillOption('${quizId}', this, ${i})">
                             <span class="quiz-fill-letter">${'ABCDEFGH'[i] || i + 1}</span>
                             <span>${parseInlineMath(opt)}</span>
-                        </div>
+                        </button>
                     `).join('')}
-                </div>
-                <div class="quiz-fill-row">
-                    <input id="${quizId}-fill" class="quiz-fill-input" type="text"
-                        placeholder="Type A, B, C or D" autocomplete="off"
-                        onkeydown="if(event.key==='Enter'){event.preventDefault();checkFill('${quizId}', this.parentElement.querySelector('button'));}" />
-                    <button class="btn-check-fill" onclick="checkFill('${quizId}', this)">Check</button>
                 </div>
                 <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
         } else {
@@ -1177,39 +1171,41 @@ window.handleAnswer = function(quizId, btn, isCorrect) {
     }
 };
 
-/* Fill-in-the-blank question mode: the student types the answer letter (A-D)
-   or the answer text itself, then presses Check. */
-window.checkFill = function(quizId, btn) {
+/* Fill-in-the-blank question mode: the student taps the answer option (A-D).
+   A wrong tap reveals the correct answer; a correct tap scores. */
+window.checkFillOption = function(quizId, btn, idx) {
     const data = window.quizzes[quizId];
     if (!data) return;
     const q = data.questions[data.currentQ];
-    const input = document.getElementById(quizId + '-fill');
     const feedback = document.getElementById(quizId + '-fill-feedback');
-    if (!input || input.disabled) return;
+    if (!btn || btn.disabled) return;
 
-    const raw = input.value.trim();
-    const letter = raw.replace(/^\(?([A-Z])\)?\.?$/i, '$1').toUpperCase();
     const ansLetter = String(q.answer || '').trim().toUpperCase();
     const ansIdx = 'ABCDEFGH'.indexOf(ansLetter);
-    const textMatch = ansIdx >= 0 &&
-        raw.toLowerCase() === String(q.options[ansIdx]).toLowerCase();
-    const correct = (letter === ansLetter) || textMatch;
+    const correct = ('ABCDEFGH'[idx] === ansLetter) ||
+        (ansIdx >= 0 && String(q.options[idx]).toLowerCase() === String(q.options[ansIdx]).toLowerCase());
 
-    input.disabled = true;
-    if (btn) btn.disabled = true;
+    const container = document.getElementById(quizId);
+    container.querySelectorAll('.quiz-option-btn').forEach(b => { b.disabled = true; b.classList.add('muted'); });
     if (correct) {
         data.score++;
-        input.classList.add('correct');
+        btn.classList.add('correct');
+        btn.classList.remove('muted');
         feedback.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--good)"></i> Correct!';
         playSound('correct');
     } else {
-        input.classList.add('wrong');
+        btn.classList.add('wrong');
+        btn.classList.remove('muted');
+        if (ansIdx >= 0) {
+            const right = container.querySelectorAll('.quiz-option-btn')[ansIdx];
+            right.classList.add('correct');
+            right.classList.remove('muted');
+        }
         feedback.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> Answer: ' +
             ansLetter + ' — ' + (ansIdx >= 0 ? q.options[ansIdx] : '');
         playSound('wrong');
     }
 
-    const container = document.getElementById(quizId);
     const nextBtn = container.querySelector('.btn-next');
     const progressFill = container.querySelector('.quiz-progress-fill');
     const lang = getLangFromURL();

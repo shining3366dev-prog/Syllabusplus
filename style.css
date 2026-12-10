@@ -587,6 +587,7 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
   background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-sm);
   padding: 10px 14px; font-size: .95rem; color: var(--ink);
 }
+.quiz-fill-opt-btn { display: flex; align-items: center; gap: 10px; text-align: left; }
 .quiz-fill-letter {
   display: inline-grid; place-items: center; flex-shrink: 0;
   width: 24px; height: 24px; border-radius: 7px;
