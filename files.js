@@ -243,7 +243,8 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
                             options: q[`options_${langCode}`] || q.options,
                             correct: q.correct,
                             mode: q.mode,
-                            answer: q.answer
+                            answer: q.answer,
+                            pairs: q.pairs
                         }));
                         window.quizzes[quizId].title = getField('title') || getUIString('ui_quiz_title', langCode);
                         window.quizzes[quizId].description = getField('description');
@@ -1013,7 +1014,8 @@ function renderSection(s, index, lang) {
                     options: q[`options_${lang}`] || q.options,
                     correct: q.correct,
                     mode: q.mode,
-                    answer: q.answer
+                    answer: q.answer,
+                    pairs: q.pairs
                 })),
                 currentQ: 0, 
                 score: 0, 
@@ -1107,6 +1109,23 @@ window.renderQuizQuestion = function(quizId) {
                     `).join('')}
                 </div>
                 <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
+        } else if (q.mode === 'match') {
+            const pairs = q.pairs || [];
+            const options = `<option value="">–</option>` +
+                pairs.map((p, i) => `<option value="${i}">${parseInlineMath(p.right)}</option>`).join('');
+            body.innerHTML = `
+                <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
+                <div class="quiz-match-rows">
+                    ${pairs.map((p, i) => `
+                        <div class="quiz-match-row">
+                            <span class="quiz-match-left">${parseInlineMath(p.left)}</span>
+                            <select id="${quizId}-m${i}" class="quiz-match-select">${options}</select>
+                        </div>`).join('')}
+                </div>
+                <div class="quiz-fill-row">
+                    <button class="btn-check-fill" onclick="checkMatch('${quizId}', this)">Check</button>
+                </div>
+                <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
         } else {
             body.innerHTML = `
                 <h3 class="quiz-question-text">${parseInlineMath(q.question)}</h3>
@@ -1161,6 +1180,59 @@ window.handleAnswer = function(quizId, btn, isCorrect) {
     const completionPercent = ((data.currentQ + 1) / data.total) * 100;
     if (progressFill) progressFill.style.width = `${completionPercent}%`;
 
+    if (nextBtn) {
+        nextBtn.dataset.answered = "true";
+        if (data.currentQ === data.total - 1) {
+            nextBtn.innerHTML = `${getUIString('ui_results', lang)} <i class="fa-solid fa-trophy"></i>`;
+        } else {
+            nextBtn.innerHTML = `${getUIString('ui_next', lang)} <i class="fa-solid fa-arrow-right"></i>`;
+        }
+    }
+};
+
+/* Matching question mode: pair each left item with the right option via selects,
+   then press Check. A wrong match is revealed in place. */
+window.checkMatch = function(quizId, btn) {
+    const data = window.quizzes[quizId];
+    if (!data) return;
+    const q = data.questions[data.currentQ];
+    const pairs = q.pairs || [];
+    const feedback = document.getElementById(quizId + '-fill-feedback');
+    if (!btn || btn.disabled) return;
+
+    let correctCount = 0;
+    const container = document.getElementById(quizId);
+    pairs.forEach((p, i) => {
+        const sel = document.getElementById(quizId + '-m' + i);
+        if (!sel) return;
+        sel.disabled = true;
+        const row = sel.closest('.quiz-match-row');
+        if (sel.value === String(i)) {
+            correctCount++;
+            row.classList.add('correct');
+        } else {
+            row.classList.add('wrong');
+            sel.value = String(i); // reveal the right match
+        }
+    });
+    btn.disabled = true;
+
+    const allCorrect = correctCount === pairs.length;
+    if (allCorrect) {
+        data.score++;
+        feedback.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--good)"></i> Correct!';
+        playSound('correct');
+    } else {
+        feedback.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> ' +
+            correctCount + ' / ' + pairs.length + ' correct — the right matches are shown.';
+        playSound('wrong');
+    }
+
+    const nextBtn = container.querySelector('.btn-next');
+    const progressFill = container.querySelector('.quiz-progress-fill');
+    const lang = getLangFromURL();
+    const completionPercent = ((data.currentQ + 1) / data.total) * 100;
+    if (progressFill) progressFill.style.width = `${completionPercent}%`;
     if (nextBtn) {
         nextBtn.dataset.answered = "true";
         if (data.currentQ === data.total - 1) {
