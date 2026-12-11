@@ -622,6 +622,13 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 }
 .quiz-match-row.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--card)); }
 .quiz-match-row.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card)); }
+.gap-select {
+  font-family: inherit; font-size: .95rem; color: var(--ink);
+  background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 8px;
+  padding: .35rem .5rem; margin: 0 3px;
+}
+.gap-select.correct { border-color: var(--good); color: var(--good); font-weight: 600; }
+.gap-select.wrong { border-color: var(--bad); color: var(--bad); }
 
 .quiz-results-screen { text-align: center; padding: 14px; }
 .circular-loader-container { position: relative; width: 130px; height: 130px; margin: 0 auto 18px; }

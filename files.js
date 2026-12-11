@@ -244,7 +244,8 @@ window.updateArticleLanguage = async function(fileLink, langCode) {
                             correct: q.correct,
                             mode: q.mode,
                             answer: q.answer,
-                            pairs: q.pairs
+                            pairs: q.pairs,
+                            blanks: q.blanks
                         }));
                         window.quizzes[quizId].title = getField('title') || getUIString('ui_quiz_title', langCode);
                         window.quizzes[quizId].description = getField('description');
@@ -1015,7 +1016,8 @@ function renderSection(s, index, lang) {
                     correct: q.correct,
                     mode: q.mode,
                     answer: q.answer,
-                    pairs: q.pairs
+                    pairs: q.pairs,
+                    blanks: q.blanks
                 })),
                 currentQ: 0, 
                 score: 0, 
@@ -1124,6 +1126,22 @@ window.renderQuizQuestion = function(quizId) {
                 </div>
                 <div class="quiz-fill-row">
                     <button class="btn-check-fill" onclick="checkMatch('${quizId}', this)">Check</button>
+                </div>
+                <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
+        } else if (q.mode === 'gapselect') {
+            const blanks = q.blanks || [];
+            let sentence = parseInlineMath(q.question);
+            for (let i = 0; i < blanks.length; i++) {
+                const opts = (blanks[i].options || [])
+                    .map((o, j) => `<option value="${j}">${parseInlineMath(o)}</option>`)
+                    .join('');
+                sentence = sentence.replace('___',
+                    `<select id="${quizId}-g${i}" class="gap-select"><option value="">–</option>${opts}</select>`);
+            }
+            body.innerHTML = `
+                <h3 class="quiz-question-text">${sentence}</h3>
+                <div class="quiz-fill-row">
+                    <button class="btn-check-fill" onclick="checkGap('${quizId}', this)">Check</button>
                 </div>
                 <div id="${quizId}-fill-feedback" class="quiz-fill-feedback"></div>`;
         } else {
@@ -1285,6 +1303,59 @@ window.checkFillOption = function(quizId, btn, idx) {
     const completionPercent = ((data.currentQ + 1) / data.total) * 100;
     if (progressFill) progressFill.style.width = `${completionPercent}%`;
 
+    if (nextBtn) {
+        nextBtn.dataset.answered = "true";
+        if (data.currentQ === data.total - 1) {
+            nextBtn.innerHTML = `${getUIString('ui_results', lang)} <i class="fa-solid fa-trophy"></i>`;
+        } else {
+            nextBtn.innerHTML = `${getUIString('ui_next', lang)} <i class="fa-solid fa-arrow-right"></i>`;
+        }
+    }
+};
+
+/* Gap-fill question mode: each ___ in the sentence becomes a dropdown. Pick an
+   option for every gap, then press Check. Wrong gaps reveal the right answer. */
+window.checkGap = function(quizId, btn) {
+    const data = window.quizzes[quizId];
+    if (!data) return;
+    const q = data.questions[data.currentQ];
+    const blanks = q.blanks || [];
+    const feedback = document.getElementById(quizId + '-fill-feedback');
+    if (!btn || btn.disabled) return;
+
+    const container = document.getElementById(quizId);
+    let ok = 0;
+    blanks.forEach((b, i) => {
+        const sel = document.getElementById(quizId + '-g' + i);
+        if (!sel) return;
+        sel.disabled = true;
+        const chosen = String(b.options[Number(sel.value)] || '');
+        if (chosen === String(b.answer)) {
+            ok++;
+            sel.classList.add('correct');
+        } else {
+            sel.classList.add('wrong');
+            const idx = b.options.indexOf(b.answer);
+            if (idx >= 0) sel.value = String(idx);
+        }
+    });
+    btn.disabled = true;
+
+    if (ok === blanks.length) {
+        data.score++;
+        feedback.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--good)"></i> Correct!';
+        playSound('correct');
+    } else {
+        feedback.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> ' +
+            ok + ' / ' + blanks.length + ' correct — the right answers are shown.';
+        playSound('wrong');
+    }
+
+    const nextBtn = container.querySelector('.btn-next');
+    const progressFill = container.querySelector('.quiz-progress-fill');
+    const lang = getLangFromURL();
+    const completionPercent = ((data.currentQ + 1) / data.total) * 100;
+    if (progressFill) progressFill.style.width = `${completionPercent}%`;
     if (nextBtn) {
         nextBtn.dataset.answered = "true";
         if (data.currentQ === data.total - 1) {
