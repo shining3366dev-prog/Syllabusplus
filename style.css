@@ -362,6 +362,7 @@ a.app-card:hover .app-cta i { transform: translateX(4px); }
 }
 .card-text button:not(:disabled):hover { background: var(--ink); color: #fff; border-color: var(--ink); }
 .card-text button:disabled { color: var(--ink-3); cursor: not-allowed; }
+.card-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 
 /* ================================================= FILES EXPLORER (files.html) */
 .explorer-wrapper {

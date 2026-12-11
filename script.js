@@ -50,9 +50,12 @@ function loadSubjects() {
                     isAvailable: cols[2]?.trim().toUpperCase() === 'TRUE',
                     bgColor: cols[3]?.trim(),
                     image: finalImageUrl, // Use the constructed URL
-                    years: cols[5] ? cols[5].replace(/[\r\n]/g, "").trim().split(',') : []
+                    years: cols[5] ? cols[5].replace(/[\r\n]/g, "").trim().split(',').map(y => y.trim()).filter(y => y) : [],
+                    group: (cols[6] || '').trim()
                 };
             }).filter(item => item !== null);
+
+            allSubjects = mergeGroups(allSubjects);
 
             // Recover saved year from Sidebar selection
             let savedYear = localStorage.getItem('selectedYear');
@@ -66,6 +69,43 @@ function loadSubjects() {
             const grid = document.getElementById('subject-grid');
             if (grid) grid.innerHTML = `<p style="color:red; text-align:center;">Error loading data. Check console.</p>`;
         });
+}
+
+// Merge rows that share a Group column (e.g. Languages, Maths, Luxembourgish)
+// into a single card with one button per member — L1/L2/L3, 4/6 periods, etc.
+function mergeGroups(rows) {
+    const groups = {};
+    const singles = [];
+    rows.forEach(r => {
+        if (r.group) {
+            if (!groups[r.group]) groups[r.group] = [];
+            groups[r.group].push(r);
+        } else {
+            singles.push(r);
+        }
+    });
+    Object.keys(groups).forEach(g => {
+        const members = groups[g];
+        const years = [];
+        members.forEach(m => m.years.forEach(y => { if (y && !years.includes(y)) years.push(y); }));
+        singles.push({
+            title: g,
+            desc: members.map(m => m.title).join(' · '),
+            isAvailable: members.some(m => m.isAvailable),
+            bgColor: members[0].bgColor,
+            image: members[0].image,
+            years,
+            group: g,
+            buttons: members.map(m => ({
+                label: m.title,
+                labelKey: `subject_${m.title.toLowerCase().replace(/\s+/g, '_')}`,
+                subject: m.title,
+                isAvailable: m.isAvailable,
+                years: m.years
+            }))
+        });
+    });
+    return singles;
 }
 
 // Fetch an .svg thumbnail and inline it into the card banner, so it renders
@@ -156,10 +196,24 @@ function renderGrid(selectedYear) {
             ? (window.I18N_DATA?.['view_files']?.[lang] || 'View Files')
             : (window.I18N_DATA?.['coming_soon']?.[lang] || 'Coming Soon');
         
-        const filesUrl = NONAME.url('files', { subject: subject.title, lang: lang });
-        const linkHTML = subject.isAvailable
-            ? `<button onclick="window.location.href='${filesUrl}'">${buttonText}</button>`
-            : `<button disabled>${buttonText}</button>`;
+        let linkHTML;
+        if (subject.group && subject.buttons) {
+            const btns = subject.buttons.map(b => {
+                const bLabel = window.I18N_DATA?.[b.labelKey]?.[lang] || b.label;
+                const enabled = b.isAvailable &&
+                    (selectedYear === 'ALL' || b.years.some(y => y === selectedYear));
+                const url = NONAME.url('files', { subject: b.subject, lang });
+                return enabled
+                    ? `<button onclick="window.location.href='${url}'">${bLabel}</button>`
+                    : `<button disabled>${bLabel}</button>`;
+            }).join('');
+            linkHTML = `<div class="card-btns">${btns}</div>`;
+        } else {
+            const filesUrl = NONAME.url('files', { subject: subject.title, lang: lang });
+            linkHTML = subject.isAvailable
+                ? `<button onclick="window.location.href='${filesUrl}'">${buttonText}</button>`
+                : `<button disabled>${buttonText}</button>`;
+        }
             
         let yearBadgeHTML = '';
         if (subject.years && subject.years.length > 0) {
