@@ -51,7 +51,8 @@ function loadSubjects() {
                     bgColor: cols[3]?.trim(),
                     image: finalImageUrl, // Use the constructed URL
                     years: cols[5] ? cols[5].replace(/[\r\n]/g, "").trim().split(',').map(y => y.trim()).filter(y => y) : [],
-                    group: (cols[6] || '').trim()
+                    group: (cols[6] || '').trim(),
+                    level: (cols[7] || '').trim()
                 };
             }).filter(item => item !== null);
 
@@ -199,7 +200,9 @@ function renderGrid(selectedYear) {
         let linkHTML;
         if (subject.group && subject.buttons) {
             const btns = subject.buttons.map(b => {
-                const bLabel = window.I18N_DATA?.[b.labelKey]?.[lang] || b.label;
+                const bLabel = subject.group === 'Maths'
+                    ? b.label.replace(/\s*Maths$/, '')
+                    : (window.I18N_DATA?.[b.labelKey]?.[lang] || b.label);
                 const enabled = b.isAvailable &&
                     (selectedYear === 'ALL' || b.years.some(y => y === selectedYear));
                 const url = NONAME.url('files', { subject: b.subject, lang });
@@ -208,6 +211,11 @@ function renderGrid(selectedYear) {
                     : `<button disabled>${bLabel}</button>`;
             }).join('');
             linkHTML = `<div class="card-btns">${btns}</div>`;
+        } else if (subject.level) {
+            const url = NONAME.url('files', { subject: subject.title, lang });
+            linkHTML = subject.isAvailable
+                ? `<button onclick="window.location.href='${url}'">${subject.level}</button>`
+                : `<button disabled>${subject.level}</button>`;
         } else {
             const filesUrl = NONAME.url('files', { subject: subject.title, lang: lang });
             linkHTML = subject.isAvailable
